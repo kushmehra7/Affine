@@ -16,5 +16,12 @@
   "indexer": {
     "enabled": true,
     "provider.type": "embedded"
+  },
+  "copilot": {
+    "enabled": true,
+    "byok": {
+      "enabled": true,
+      "allowCustomEndpoint": true
+    }
   }
 }

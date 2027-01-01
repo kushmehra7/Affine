@@ -5,6 +5,7 @@ import type { GlobalStateService } from '../../storage';
 import { BUILD_IN_SERVERS } from '../constant';
 import { normalizeServerBaseUrl } from '../server-url';
 import type { ServerConfig, ServerMetadata } from '../types';
+import { isSupportedServerVersion } from './server-config';
 
 export class ServerListStore extends Store {
   constructor(private readonly globalStateService: GlobalStateService) {
@@ -72,24 +73,33 @@ export class ServerListStore extends Store {
   watchServerConfig(serverId: string) {
     return this.globalStateService.globalState
       .watch<ServerConfig>(`serverConfig:${serverId}`)
-      .pipe(
-        map(config => {
-          if (!config) {
-            return BUILD_IN_SERVERS.find(server => server.id === serverId)
-              ?.config;
-          } else {
-            return config;
-          }
-        })
-      );
+      .pipe(map(config => this.resolveConfig(serverId, config)));
   }
 
   getServerConfig(serverId: string) {
-    return (
+    return this.resolveConfig(
+      serverId,
       this.globalStateService.globalState.get<ServerConfig>(
         `serverConfig:${serverId}`
-      ) ?? BUILD_IN_SERVERS.find(server => server.id === serverId)?.config
+      )
     );
+  }
+
+  /**
+   * On our own server this app and the server are updated together, but the
+   * browser still remembers the version from before the update. Going by it
+   * would end the first visit with an error page. The real version is fetched
+   * and checked at every start anyway.
+   */
+  private resolveConfig(serverId: string, stored?: ServerConfig | null) {
+    const builtIn = BUILD_IN_SERVERS.find(server => server.id === serverId);
+    const config = stored ?? builtIn?.config;
+    return config &&
+      builtIn &&
+      environment.isSelfHosted &&
+      !isSupportedServerVersion(config.version)
+      ? { ...config, version: BUILD_CONFIG.appVersion }
+      : config;
   }
 
   updateServerConfig(serverId: string, config: ServerConfig) {
