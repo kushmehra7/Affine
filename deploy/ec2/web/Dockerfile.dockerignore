@@ -1,0 +1,29 @@
+# BuildKit uses this file instead of the root .dockerignore for web/Dockerfile.
+
+.git
+**/node_modules
+**/dist
+**/*.node
+**/*.map
+**/tsconfig.tsbuildinfo
+/target
+/out.txt
+/.yarn/cache
+/.yarn/unplugged
+/.yarn/install-state.gz
+
+# Local secrets and data must never enter an image.
+**/.env
+**/.env.local
+**/*.env.local
+packages/backend/server/config.json
+deploy/ec2/.env
+deploy/ec2/data
+
+/test-results
+/playwright-report
+/coverage
+**/.DS_Store
+
+# A separate image.
+/team-service
