@@ -1,0 +1,20 @@
+{
+  "$schema": "https://github.com/toeverything/affine/releases/latest/download/config.schema.json",
+  "deployment": {
+    "type": "selfhosted"
+  },
+  "server": {
+    "name": "Team workspace"
+  },
+  "auth": {
+    "allowSignup": false,
+    "allowSignupForOauth": false
+  },
+  "flags": {
+    "allowGuestDemoWorkspace": false
+  },
+  "indexer": {
+    "enabled": true,
+    "provider.type": "embedded"
+  }
+}

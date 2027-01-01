@@ -1,0 +1,89 @@
+{
+	email {$ACME_EMAIL}
+	servers {
+		# HTTP/3 needs UDP 443, which we do not publish.
+		protocols h1 h2
+	}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# The AFFiNE server itself refuses uploads over 100 MB.
+	request_body {
+		max_size 110MB
+	}
+
+	# ---- official AFFiNE server -------------------------------------------
+	# Every route the 0.27.5 server owns. Its remaining routes, "/" and
+	# "/workspace/*", return AFFiNE's own web app and are replaced by ours below.
+	@affine path /api /api/* /graphql /graphql/* /socket.io /socket.io/* /admin /admin/* /info
+	handle @affine {
+		# Until an owner exists, anyone who can reach this path can become the
+		# owner. scripts/create-owner.sh calls it from inside the server instead.
+		@setup path /api/setup /api/setup/*
+		respond @setup 404
+
+		# WebSocket upgrades need no extra setting in Caddy.
+		reverse_proxy affine:3010 {
+			# The server trusts these for its sign-in limits, so a visitor must
+			# not be able to send them. Caddy already replaces X-Forwarded-For.
+			header_up -CF-Connecting-IP
+			header_up -CF-IPCountry
+			header_up -CF-Ray
+			header_up -X-Affine-CF-ASN
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	# ---- TEAM-SERVICE: our own service ------------------------------------
+	# The /team-api prefix is passed on unchanged.
+	@team path /team-api /team-api/*
+	handle @team {
+		reverse_proxy {$TEAM_SERVICE_UPSTREAM} {
+			header_up -CF-Connecting-IP
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	# ---- our web app ------------------------------------------------------
+	handle {
+		root * /srv/web
+
+		# A file that exists. Names with a content hash never change; everything
+		# else (including js/*-0.27.5.worker.js, whose name only holds the
+		# version) must be checked on each load.
+		@file {
+			file
+			not path */
+		}
+		handle @file {
+			@hashed path_regexp `\.[0-9a-f]{8}\.(js|css)$`
+			@unhashed not path_regexp `\.[0-9a-f]{8}\.(js|css)$`
+			header @hashed Cache-Control "public, max-age=31536000, immutable"
+			header @unhashed Cache-Control "no-cache"
+			file_server
+		}
+
+		# A missing asset is a 404, not the app page: a tab left open during an
+		# update would otherwise try to run HTML as JavaScript.
+		@asset path /js/* /assets/* /fonts/* /imgs/* /static/* *.js *.css *.wasm *.map
+		handle @asset {
+			respond 404
+		}
+
+		# Every other address is a page inside the app.
+		handle {
+			rewrite * /selfhost.html
+			header Cache-Control "no-cache"
+			file_server
+		}
+	}
+}

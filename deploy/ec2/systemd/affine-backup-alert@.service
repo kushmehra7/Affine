@@ -1,0 +1,7 @@
+[Unit]
+Description=Alert: AFFiNE %i backup failed
+
+[Service]
+Type=oneshot
+ExecStart=/opt/affine/backup/alert.sh %i
+TimeoutStartSec=3min

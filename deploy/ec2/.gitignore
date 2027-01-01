@@ -1,0 +1,7 @@
+# Filled in on the server. Holds secrets and live data.
+/.env
+/data/
+*.key
+*.tar
+*.tar.age
+*.tar.gz

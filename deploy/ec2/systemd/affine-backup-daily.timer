@@ -1,0 +1,12 @@
+[Unit]
+Description=Daily AFFiNE backup
+
+[Timer]
+# Change UTC to your own time zone, for example Europe/Berlin. Persistent = run
+# after the next boot if the server was off at this time.
+OnCalendar=*-*-* 02:00:00 UTC
+Persistent=true
+Unit=affine-backup@daily.service
+
+[Install]
+WantedBy=timers.target
