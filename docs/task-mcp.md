@@ -106,7 +106,9 @@ which the dashboards and Slack use too.
 ## End-of-day skill
 
 `/signoff` compares today's work with your tasks, shows a table, and writes only
-what you approve. It is in `.claude/skills/signoff`. To use it in other
+what you approve. For a longer period, name it: `/signoff last 7 days`. Merged work
+goes to "Deploying", and to Done once you say that it is live. It is in
+`.claude/skills/signoff`. To use it in other
 repositories, copy that folder to `~/.claude/skills/`. It starts on a Haiku
 model, except in auto mode or plan mode, where Claude Code may keep the session's
 model. Your approval is a new turn and also runs on the session's model.
